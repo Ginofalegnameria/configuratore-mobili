@@ -117,8 +117,53 @@
 
       <!-- ALTRE COMMESSE (placeholder) -->
       <div class="section" id="blocco-inputs-telaio" style="display:none;">
-        <h3>PARAMETRI TELAIO</h3>
-        <p style="font-size:12px; color:#7f8c8d;">Modulo configuratore telaio pronto per i calcoli.</p>
+        <h3>PARAMETRI TELAIO (mm)</h3>
+        <div class="input-grid">
+          <div><label for="tL">Largh. vano L (mm)</label><input type="number" id="tL" value="900" min="0" /></div>
+          <div><label for="tA">Alt. vano A (mm)</label><input type="number" id="tA" value="600" min="0" /></div>
+          <div><label for="tP">Prof. imbotte P (mm)</label><input type="number" id="tP" value="120" min="0" /></div>
+          <div><label for="tSpTelaio">Sp. telaio (mm)</label><input type="number" id="tSpTelaio" value="22" min="0" /></div>
+          <div><label for="tGiocoPosa">Fuga posa per lato (mm)</label><input type="number" id="tGiocoPosa" value="5" min="0" /></div>
+          <div><label for="tQuantita">N. vani uguali</label><input type="number" id="tQuantita" value="1" min="1" /></div>
+        </div>
+
+        <h3 style="margin-top:15px;">SPORTELLI LACCATI</h3>
+        <div class="input-grid">
+          <div><label for="tNAnte">N. sportelli</label><input type="number" id="tNAnte" value="2" min="1" /></div>
+          <div><label for="tSpAnta">Sp. sportello (mm)</label><input type="number" id="tSpAnta" value="19" min="0" /></div>
+          <div>
+            <label for="tApertura">APERTURA</label>
+            <select id="tApertura">
+              <option value="battente">Battente</option>
+              <option value="vasistas">Vasistas (verso l'alto)</option>
+            </select>
+          </div>
+          <div>
+            <label for="tMontaggio">MONTAGGIO</label>
+            <select id="tMontaggio">
+              <option value="luce">In luce (a filo telaio)</option>
+              <option value="sovrapposta">Sovrapposta al telaio</option>
+            </select>
+          </div>
+          <div><label for="tGiocoAnta">Gioco sportelli (mm)</label><input type="number" id="tGiocoAnta" value="3" min="0" /></div>
+          <div>
+            <label for="tManiglia">MANIGLIA</label>
+            <select id="tManiglia">
+              <option value="push">Push (apertura a pressione)</option>
+              <option value="maniglia">Maniglia</option>
+              <option value="nessuna">Nessuna</option>
+            </select>
+          </div>
+          <div class="check-row">
+            <input type="checkbox" id="tCoprifilo" checked />
+            <label for="tCoprifilo">Coprifilo 4 lati</label>
+          </div>
+          <div><label for="tLarghCoprifilo">Largh. coprifilo (mm)</label><input type="number" id="tLarghCoprifilo" value="70" min="0" /></div>
+          <div class="check-row">
+            <input type="checkbox" id="tPosa" checked />
+            <label for="tPosa">Posa in opera</label>
+          </div>
+        </div>
       </div>
 
       <div class="section" id="blocco-inputs-paretina" style="display:none;">

@@ -1,4 +1,5 @@
 import { calcolaMobile, disegnaMobileSvg } from './moduli/mobile.js';
+import { calcolaTelaio, disegnaTelaioSvg } from './moduli/telaio.js';
 
 let LISTINO = {
   materialiScocca: [
@@ -14,8 +15,17 @@ let LISTINO = {
     golaMetro: 18.00,
     scorrevoleBase: 35.00,
     scorrevolePerAnta: 10.00
+  },
+  telaio: {
+    laccatoMq: 80.00,
+    coprifiloMl: 12.00,
+    pushPezzo: 6.00,
+    manigliaPezzo: 8.00,
+    pistonePezzo: 25.00
   }
 };
+
+const LISTINO_TELAIO_DEFAULT = { ...LISTINO.telaio };
 
 const VIEW = { CLIENTE: "client", TECH: "tech" };
 let viewMode = VIEW.CLIENTE;
@@ -37,6 +47,7 @@ function caricaListinoSalvato() {
     if (salvato?.materialiScocca && salvato?.ferramentaEAccessori) {
       LISTINO = salvato;
     }
+    LISTINO.telaio = { ...LISTINO_TELAIO_DEFAULT, ...(LISTINO.telaio || {}) };
   } catch {
     localStorage.removeItem("listinoConfiguratore");
   }
@@ -83,6 +94,13 @@ function agganciaEventi() {
     document.getElementById(id)?.addEventListener("input", eseguiRicalcoloGlobal);
   });
 
+  ["tL", "tA", "tP", "tSpTelaio", "tGiocoPosa", "tQuantita", "tNAnte", "tSpAnta",
+   "tApertura", "tMontaggio", "tGiocoAnta", "tManiglia", "tCoprifilo", "tLarghCoprifilo", "tPosa"].forEach(id => {
+    const el = document.getElementById(id);
+    el?.addEventListener("input", eseguiRicalcoloGlobal);
+    el?.addEventListener("change", eseguiRicalcoloGlobal);
+  });
+
   document.getElementById("nD")?.addEventListener("input", () => {
     aggiornaCheckboxDivisorio();
     gestisciCambioDivisori();
@@ -127,6 +145,7 @@ function cambiaTipoCommessa() {
 
   document.getElementById("blocco-inputs-telaio").style.display = (tipo === "telaio") ? "block" : "none";
   document.getElementById("blocco-inputs-paretina").style.display = (tipo === "paretina") ? "block" : "none";
+  document.getElementById("materiali-standard-inputs").style.display = (tipo === "telaio") ? "none" : "block";
 
   if (isMobile) gestisciCambioDivisori();
   else eseguiRicalcoloGlobal();
@@ -278,6 +297,13 @@ function renderizzaContenutoModale() {
     <div class="list-item"><span>Scorrevole base</span><input type="number" id="edit-ferr-scorrevole-base" value="${LISTINO.ferramentaEAccessori.scorrevoleBase}" style="width:80px; padding:3px;"></div>
     <div class="list-item"><span>Scorrevole per anta</span><input type="number" id="edit-ferr-scorrevole-anta" value="${LISTINO.ferramentaEAccessori.scorrevolePerAnta}" style="width:80px; padding:3px;"></div>
 
+    <h4 style="margin: 15px 0 10px 0; color:#007bff; font-size:14px;">TELAIO E SPORTELLI LACCATI</h4>
+    <div class="list-item"><span>MDF laccato bianco (€/mq)</span><input type="number" id="edit-tel-laccato" value="${LISTINO.telaio.laccatoMq}" style="width:80px; padding:3px;"></div>
+    <div class="list-item"><span>Coprifilo laccato (€/m)</span><input type="number" id="edit-tel-coprifilo" value="${LISTINO.telaio.coprifiloMl}" style="width:80px; padding:3px;"></div>
+    <div class="list-item"><span>Push apertura (€/cad)</span><input type="number" id="edit-tel-push" value="${LISTINO.telaio.pushPezzo}" style="width:80px; padding:3px;"></div>
+    <div class="list-item"><span>Maniglia (€/cad)</span><input type="number" id="edit-tel-maniglia" value="${LISTINO.telaio.manigliaPezzo}" style="width:80px; padding:3px;"></div>
+    <div class="list-item"><span>Pistone vasistas (€/cad)</span><input type="number" id="edit-tel-pistone" value="${LISTINO.telaio.pistonePezzo}" style="width:80px; padding:3px;"></div>
+
     <button id="btnSalvaListino" class="btn" style="background:#2ecc71; margin-top:15px; width:100%; font-size:13px; padding:8px;">💾 Salva e Applica</button>
   `;
 
@@ -328,6 +354,13 @@ function salvaModifichePrezziGenerali() {
   LISTINO.ferramentaEAccessori.scorrevoleBase = parseFloat(document.getElementById("edit-ferr-scorrevole-base")?.value) || 0;
   LISTINO.ferramentaEAccessori.scorrevolePerAnta = parseFloat(document.getElementById("edit-ferr-scorrevole-anta")?.value) || 0;
 
+  const leggi = id => parseFloat(document.getElementById(id)?.value) || 0;
+  LISTINO.telaio.laccatoMq = leggi("edit-tel-laccato");
+  LISTINO.telaio.coprifiloMl = leggi("edit-tel-coprifilo");
+  LISTINO.telaio.pushPezzo = leggi("edit-tel-push");
+  LISTINO.telaio.manigliaPezzo = leggi("edit-tel-maniglia");
+  LISTINO.telaio.pistonePezzo = leggi("edit-tel-pistone");
+
   salvaListinoLocale();
   popolaSelezioniIniziali();
   document.getElementById("modalListino").style.display = "none";
@@ -372,6 +405,63 @@ function renderProduzione(tabellaDettagli, risultato, totaleFinale, costoTraspor
       </tr>
     </tbody>
   `;
+}
+
+function renderProduzioneRighe(tabellaDettagli, righe, totaleFinale, costoTrasporto) {
+  tabellaDettagli.innerHTML = `
+    <thead>
+      <tr><th>Voce di Costo</th><th style="text-align:right">Quantità</th><th style="text-align:right">Importo</th></tr>
+    </thead>
+    <tbody>
+      ${righe.map(r => `<tr><td>${r.voce}</td><td style="text-align:right">${r.qta}</td><td style="text-align:right">€ ${r.importo.toFixed(2)}</td></tr>`).join("")}
+      <tr><td>Trasporto</td><td style="text-align:right">Fisso</td><td style="text-align:right">€ ${costoTrasporto.toFixed(2)}</td></tr>
+      <tr style="font-weight:bold; background:#2ecc71; color:#2c3e50;">
+        <td style="padding:10px;">TOTALE</td><td></td><td style="text-align:right;">€ ${totaleFinale.toFixed(2)}</td>
+      </tr>
+    </tbody>
+  `;
+}
+
+function eseguiRicalcoloTelaio(ctx) {
+  const { totaleBig, svgElement, tabellaDettagli, tabellaPezzi, tariffaOraria, costoTrasporto } = ctx;
+  const num = (id, def = 0) => {
+    const v = parseFloat(document.getElementById(id)?.value);
+    return Number.isFinite(v) ? v : def;
+  };
+
+  const params = {
+    L: num("tL"),
+    A: num("tA"),
+    P: num("tP"),
+    spTelaio: num("tSpTelaio"),
+    giocoPosa: num("tGiocoPosa"),
+    quantita: Math.max(1, parseInt(document.getElementById("tQuantita")?.value) || 1),
+    nAnte: Math.max(1, parseInt(document.getElementById("tNAnte")?.value) || 1),
+    spAnta: num("tSpAnta"),
+    apertura: document.getElementById("tApertura")?.value || "battente",
+    montaggio: document.getElementById("tMontaggio")?.value || "luce",
+    giocoAnta: num("tGiocoAnta"),
+    maniglia: document.getElementById("tManiglia")?.value || "push",
+    coprifilo: !!document.getElementById("tCoprifilo")?.checked,
+    larghCoprifilo: num("tLarghCoprifilo"),
+    posa: !!document.getElementById("tPosa")?.checked,
+    tariffaOraria,
+    prezziFerramenta: LISTINO.ferramentaEAccessori,
+    prezziTelaio: LISTINO.telaio
+  };
+
+  const risultato = calcolaTelaio(params);
+  const totaleFinale = (risultato?.totale || 0) + costoTrasporto;
+
+  if (totaleBig) totaleBig.innerText = `€ ${totaleFinale.toFixed(2)}`;
+
+  if (tabellaDettagli) {
+    if (viewMode === VIEW.TECH) renderProduzioneRighe(tabellaDettagli, risultato.righe, totaleFinale, costoTrasporto);
+    else renderCliente(tabellaDettagli, totaleFinale, costoTrasporto);
+  }
+
+  renderDistintaPezzi(tabellaPezzi, risultato?.pezzi);
+  if (svgElement) disegnaTelaioSvg(svgElement, params, risultato);
 }
 
 function renderDistintaPezzi(tabellaPezzi, pezzi) {
@@ -421,6 +511,11 @@ function eseguiRicalcoloGlobal() {
   const idMat = document.getElementById("mat")?.value;
   const mat = LISTINO.materialiScocca.find(m => m.id === idMat);
   const prezzoMateriale = mat ? mat.prezzo : 0;
+
+  if (tipo === "telaio") {
+    eseguiRicalcoloTelaio({ totaleBig, svgElement, tabellaDettagli, tabellaPezzi, tariffaOraria, costoTrasporto });
+    return;
+  }
 
   if (tipo !== "mobile") return;
 
